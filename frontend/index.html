@@ -16,7 +16,6 @@
   <link rel="stylesheet" href="styles/main.css">
   <script>
     (function () {
-      document.documentElement.classList.remove('no-js');
       var stored = 'system';
       try { stored = localStorage.getItem('portfolio-theme') || 'system'; } catch (e) {}
       var systemDark = window.matchMedia('(prefers-color-scheme: dark)');
@@ -27,15 +26,6 @@
       document.documentElement.dataset.theme = theme;
       document.documentElement.style.colorScheme = theme;
       window.__portfolioTheme = { get: function () { return stored; }, resolve: resolve };
-      systemDark.addEventListener('change', function () {
-        // Read the stored choice fresh: the page may have changed it since load.
-        var current = 'system';
-        try { current = localStorage.getItem('portfolio-theme') || 'system'; } catch (e) {}
-        if (current !== 'system') return;
-        var next = systemDark.matches ? 'dark' : 'light';
-        document.documentElement.dataset.theme = next;
-        document.documentElement.style.colorScheme = next;
-      });
     })();
   </script>
 </head>

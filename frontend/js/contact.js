@@ -211,7 +211,7 @@
 
   function endpoint() {
     var meta = document.querySelector('meta[name="api-base"]');
-    var base = meta ? meta.getAttribute('content').trim() : '';
+    var base = meta ? (meta.getAttribute('content') || '').trim() : '';
     return base ? base.replace(/\/+$/, '') + '/api/contact' : form.action;
   }
 

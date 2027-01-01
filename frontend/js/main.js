@@ -64,8 +64,11 @@
     });
   }
 
-  // The inline head script owns the system-preference listener, so there is
-  // exactly one place that reacts to the OS theme changing.
+  // Single owner of the OS-preference listener, on every page. `theme` is
+  // kept fresh by applyTheme, so a manual choice is never overwritten.
+  systemDark.addEventListener('change', function () {
+    if (theme === 'system') applyTheme('system', false);
+  });
 
   /* ---------- Mobile navigation ---------- */
 
@@ -105,6 +108,14 @@
   if (reduceMotion || !('IntersectionObserver' in window)) {
     reveals.forEach(function (el) { el.classList.add('is-visible'); });
   } else {
+    // Mark what is already on screen before dropping the no-js class, so
+    // nothing flashes hidden. If this script never runs, no-js keeps the
+    // content visible.
+    reveals.forEach(function (el) {
+      var rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight && rect.bottom > 0) el.classList.add('is-visible');
+    });
+
     var groups = new WeakMap();
     var observer = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
@@ -121,6 +132,8 @@
 
     reveals.forEach(function (el) { observer.observe(el); });
   }
+
+  document.documentElement.classList.remove('no-js');
 
   /* ---------- Footer year ---------- */
 
