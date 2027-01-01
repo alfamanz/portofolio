@@ -29,6 +29,15 @@ Updated: 2027-01-02
 | 3 | Email notification in v1 or later | Alfa |
 | 4 | API contract lock after review | @ruche, @maribelle |
 
+## Deploy gate
+
+No deployment to Vercel until @maribelle has reviewed and approved the code.
+Approval is recorded here, with the commit hash it applies to.
+
+| Target | Approved by | Commit | Date |
+|--------|-------------|--------|------|
+| Vercel (preview + prod) | pending | — | — |
+
 ## Branches
 
 | Branch | Owner | Scope |
