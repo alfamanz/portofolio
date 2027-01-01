@@ -212,24 +212,44 @@ test('one sender cannot lock a victim email out from other IPs', async () => {
 
 test('oversized body is a JSON 413, not a reset socket', async () => {
   await withServer(async ({ base }) => {
-    const res = await post(base, { ...valid, message: 'x'.repeat(20 * 1024) });
+    const res = await post(base, { ...valid, message: 'x'.repeat(40 * 1024) });
     assert.equal(res.status, 413);
     assert.deepEqual(await res.json(), { ok: false, error: 'payload_too_large' });
   });
 });
 
-test('CORS preflight is 204 with an allowlisted origin', async () => {
+test('5000 emoji pass: UI limit and body limit agree', async () => {
+  await withServer(async ({ base }) => {
+    const res = await post(base, { ...valid, message: '🎉'.repeat(5000) });
+    assert.equal(res.status, 201);
+  });
+});
+
+test('CORS preflight is 204 with an allowlisted origin and Vary', async () => {
   await withServer(
     async ({ base }) => {
       const res = await fetch(`${base}/api/contact`, {
         method: 'OPTIONS',
-        headers: { Origin: 'https://portofolio.vercel.app', 'Access-Control-Request-Method': 'POST' },
+        headers: { Origin: 'https://portofolio-abc123.vercel.app', 'Access-Control-Request-Method': 'POST' },
       });
       assert.equal(res.status, 204);
-      assert.equal(res.headers.get('access-control-allow-origin'), 'https://portofolio.vercel.app');
+      assert.equal(res.headers.get('access-control-allow-origin'), 'https://portofolio-abc123.vercel.app');
       assert.equal(res.headers.get('access-control-allow-methods'), 'POST, OPTIONS');
+      assert.match(res.headers.get('vary') ?? '', /Origin/);
     },
-    { CORS_ORIGINS: 'https://portofolio.vercel.app,*.vercel.app' },
+    { CORS_ORIGINS: 'https://portofolio.vercel.app,https://portofolio-*.vercel.app' },
+  );
+});
+
+test('actual POST response echoes origin with Vary', async () => {
+  await withServer(
+    async ({ base }) => {
+      const res = await post(base, valid, { Origin: 'https://portofolio.vercel.app' });
+      assert.equal(res.status, 201);
+      assert.equal(res.headers.get('access-control-allow-origin'), 'https://portofolio.vercel.app');
+      assert.match(res.headers.get('vary') ?? '', /Origin/);
+    },
+    { CORS_ORIGINS: 'https://portofolio.vercel.app' },
   );
 });
 
@@ -242,6 +262,7 @@ test('CORS preflight rejects an unknown origin', async () => {
       });
       assert.equal(res.status, 403);
       assert.equal(res.headers.get('access-control-allow-origin'), null);
+      assert.match(res.headers.get('vary') ?? '', /Origin/);
     },
     { CORS_ORIGINS: 'https://portofolio.vercel.app' },
   );

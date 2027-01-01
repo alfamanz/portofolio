@@ -5,7 +5,9 @@ import { emailKey, messageHash, ipHash } from './lib/hash.js';
 import { peek, hit } from './lib/rateLimit.js';
 import { storeFromEnv, DEDUPE_WINDOW_MS } from './lib/store.js';
 
-const MAX_BODY = 16 * 1024;
+// 32 KB: 5000 code points of 4-byte emoji (~20 KB) plus JSON overhead must
+// fit, or the UI limit and the server limit disagree.
+const MAX_BODY = 32 * 1024;
 // every /api/contact response waits at least this long, success and honeypot
 // alike, so the two paths cannot be told apart by timing
 const PAD_MS = Number(process.env.RESPONSE_PAD_MS ?? 80);
@@ -80,30 +82,39 @@ function corsFor(req, env = process.env) {
 
   if (!origin) return { hasOrigin: false, allowed: false, headers: {} };
 
-  let host;
+  let parsed;
   try {
-    host = new URL(origin).host;
+    parsed = new URL(origin);
   } catch {
-    return { hasOrigin: true, allowed: false, headers: {} };
+    return { hasOrigin: true, allowed: false, headers: { Vary: 'Origin' } };
   }
 
-  const allowed = rules.some((rule) =>
-    rule.startsWith('*.') ? host.endsWith(rule.slice(1)) : origin === rule,
-  );
+  // exact origin, or a glob such as https://portofolio-*.vercel.app
+  const allowed = rules.some((rule) => globMatch(rule, parsed.origin));
 
-  if (!allowed) return { hasOrigin: true, allowed: false, headers: {} };
+  if (!allowed) return { hasOrigin: true, allowed: false, headers: { Vary: 'Origin' } };
 
   return {
     hasOrigin: true,
     allowed: true,
     headers: {
       'Access-Control-Allow-Origin': origin,
+      // without this a CDN can cache one origin's ACAO and serve it to another
       Vary: 'Origin',
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
       'Access-Control-Max-Age': '600',
     },
   };
+}
+
+function globMatch(rule, origin) {
+  if (!rule.includes('*')) return rule === origin;
+  const pattern = rule
+    .split('*')
+    .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('.*');
+  return new RegExp(`^${pattern}$`).test(origin);
 }
 
 function fakeId() {
@@ -118,7 +129,7 @@ export function createApp({ store = storeFromEnv(), now = () => Date.now() } = {
 
     if (req.method === 'OPTIONS' && url.pathname === '/api/contact') {
       if (cors.hasOrigin && !cors.allowed) {
-        return send(res, 403, { ok: false, error: 'origin_not_allowed' });
+        return send(res, 403, { ok: false, error: 'origin_not_allowed' }, cors.headers);
       }
       res.writeHead(204, cors.headers);
       return res.end();
