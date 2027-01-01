@@ -71,8 +71,16 @@ export function storeFromEnv(env = process.env) {
   if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
     return supabaseStore({ url: env.SUPABASE_URL, key: env.SUPABASE_SERVICE_ROLE_KEY });
   }
-  // never fall back to memory in production: messages would vanish on restart
-  if (env.NODE_ENV === 'production') {
+  // never fall back to memory in production: messages would vanish on restart.
+  // VERCEL_ENV is the authoritative signal on Vercel, so a stray
+  // ALLOW_MEMORY_STORE can never silence production there.
+  const production = env.VERCEL_ENV
+    ? env.VERCEL_ENV === 'production'
+    : env.NODE_ENV === 'production';
+  const memoryOptOut = env.VERCEL_ENV
+    ? env.VERCEL_ENV !== 'production'
+    : env.ALLOW_MEMORY_STORE === '1';
+  if (production && !memoryOptOut) {
     throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required in production');
   }
   return memoryStore();
