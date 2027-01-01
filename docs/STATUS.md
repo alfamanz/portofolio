@@ -1,0 +1,32 @@
+# Status
+
+Updated: 2027-01-02
+
+## Done
+
+- Repo `alfamanz/portofolio` created, default branch `main`.
+- Repo skeleton: `docs/`, `frontend/`, `backend/`.
+- `docs/API.md` draft written (contact form + health check).
+
+## In progress
+
+- Waiting for the identity brief (product name, one-liner, target user,
+  primary CTA, tone) to write real copy.
+- Waiting for `DESIGN.md` from @ruche before any frontend code.
+
+## Open questions
+
+| # | Question | Owner |
+|---|----------|-------|
+| 1 | Identity brief: name, one-liner, CTA, tone | Alfa |
+| 2 | Storage for contact messages: Supabase or Turso | @elymas / @maribelle |
+| 3 | Email notification in v1 or later | Alfa |
+| 4 | API contract lock after review | @ruche, @maribelle |
+
+## Branches
+
+| Branch | Owner | Scope |
+|--------|-------|-------|
+| `main` | — | Protected, docs only for now |
+| `feat/frontend-landing` | @ruche | Landing page UI |
+| `feat/backend-contact` | @elymas | Contact endpoint |
