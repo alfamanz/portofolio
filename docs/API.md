@@ -56,6 +56,7 @@ Unknown fields are ignored, not rejected.
 422 { "ok": false, "error": "validation_failed", "fields": { "email": "invalid_email" } }
 429 { "ok": false, "error": "rate_limited", "retry_after": 60 }   + Retry-After header
 500 { "ok": false, "error": "server_error" }
+403 { "ok": false, "error": "origin_not_allowed" }   (preflight only, no CORS headers)
 ```
 
 | Code | When                                                                  |
@@ -64,7 +65,7 @@ Unknown fields are ignored, not rejected.
 | 400  | Body is not valid JSON, or is not an object.                           |
 | 405  | Path is `/api/contact` but the method is not POST/OPTIONS.             |
 | 409  | Same email + same message hash in the same 10-minute slot.             |
-| 413  | Body larger than 16 KB. Answered as JSON; the socket is not reset.     |
+| 413  | Body larger than 32 KB. Answered as JSON; the socket is not reset.     |
 | 422  | One or more fields fail validation. `fields` maps field → reason.      |
 | 429  | Rate limit hit. `retry_after` is seconds until the window resets.      |
 | 500  | Unexpected server error. Never leaks internals in the body.           |
@@ -105,15 +106,20 @@ The honeypot path must be indistinguishable from the success path:
 
 ### CORS
 
-`CORS_ORIGINS` is a comma-separated allowlist, exact origins or wildcard
-subdomains (`https://portofolio.vercel.app,*.vercel.app`). Never `*`.
+`CORS_ORIGINS` is a comma-separated allowlist of exact origins or glob
+patterns (`https://portofolio.vercel.app,https://portofolio-*.vercel.app`).
+Never `*`. Prefer precise globs: `*.vercel.app` would allow any Vercel app.
 
 - `OPTIONS /api/contact` → `204` with `Access-Control-Allow-Origin: <origin>`,
   `Allow-Methods: POST, OPTIONS`, `Allow-Headers: Content-Type`, `Max-Age: 600`.
-- Unknown origin → `403 { error: "origin_not_allowed" }`, no CORS headers.
+- Unknown origin → `403 { error: "origin_not_allowed" }`, no ACAO header.
+  The browser reports this as a network error, so the UI logs it as
+  `blocked_origin`, not `offline`.
 - Actual responses echo the origin only when it is allowed.
+- Every response that varies on origin carries `Vary: Origin`, including
+  preflight and `403`, so a CDN cannot serve one origin's ACAO to another.
 - Vercel preview deployments get a random domain per branch, hence the
-  `*.vercel.app` pattern in the allowlist.
+  `https://portofolio-*.vercel.app` pattern in the allowlist.
 
 ### Idempotency and dedupe
 
