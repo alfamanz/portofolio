@@ -1,0 +1,147 @@
+/* Design tokens - source of truth: docs/DESIGN.md section 2.
+   Components never use raw values, only these semantic names. */
+
+:root {
+  color-scheme: dark;
+
+  /* Color - dark theme (default) */
+  --color-canvas: #080B12;
+  --color-surface: #0F1520;
+  --color-surface-raised: #151D2B;
+  --color-glass: rgba(255, 255, 255, 0.04);
+  --color-glass-strong: rgba(255, 255, 255, 0.07);
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-border-strong: rgba(255, 255, 255, 0.14);
+  --color-text: #E6EDF5;
+  --color-text-secondary: #B4C0CE;
+  --color-text-muted: #8B98A9;
+  --color-accent: #5EEAD4;
+  --color-accent-strong: #2DD4BF;
+  --color-accent-contrast: #04211D;
+  --color-accent-glow: rgba(94, 234, 212, 0.35);
+  --color-accent-alt: #A78BFA;
+  --color-danger: #FF6B6B;
+  --color-danger-soft: rgba(255, 107, 107, 0.12);
+  --color-success: #4ADE80;
+  --color-warning: #FBBF24;
+  --color-info: #60A5FA;
+
+  --shadow-card: 0 20px 40px -20px rgba(0, 0, 0, 0.6);
+  --shadow-glass: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 20px 40px -20px rgba(0, 0, 0, 0.6);
+  --shadow-glow: 0 0 60px -12px rgba(94, 234, 212, 0.35);
+
+  /* Typography */
+  --font-display: 'Space Grotesk', 'Sora', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5625rem;
+  --text-2xl: 1.9375rem;
+  --text-3xl: 2.4375rem;
+  --text-4xl: 3.0625rem;
+  --text-5xl: 3.8125rem;
+
+  --leading-tight: 1.05;
+  --leading-heading: 1.2;
+  --leading-body: 1.6;
+  --tracking-display: -0.02em;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* Spacing - 4px scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+  --space-32: 128px;
+
+  /* Radius, border, blur */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-full: 999px;
+  --border-width: 1px;
+  --blur-glass: 12px;
+
+  /* Layout */
+  --container: 1200px;
+  --container-narrow: 720px;
+  --container-form: 560px;
+  --gutter: var(--space-6);
+  --section-y: var(--space-16);
+  --nav-height: 72px;
+  --anchor-offset: 88px;
+
+  /* Z-index */
+  --z-base: 0;
+  --z-sticky: 100;
+  --z-dropdown: 200;
+  --z-overlay: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+
+  /* Motion */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+  --ease-out: cubic-bezier(.2, .7, .3, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --color-canvas: #F6F8FB;
+  --color-surface: #FFFFFF;
+  --color-surface-raised: #EDF1F7;
+  --color-glass: rgba(15, 21, 32, 0.04);
+  --color-glass-strong: rgba(15, 21, 32, 0.07);
+  --color-border: rgba(8, 11, 18, 0.14);
+  --color-border-strong: rgba(8, 11, 18, 0.24);
+  --color-text: #0B1220;
+  --color-text-secondary: #33415C;
+  --color-text-muted: #5A6B85;
+  --color-accent: #0F766E;
+  --color-accent-strong: #115E59;
+  --color-accent-contrast: #FFFFFF;
+  --color-accent-glow: rgba(15, 118, 110, 0.25);
+  --color-accent-alt: #7C3AED;
+  --color-danger: #B91C1C;
+  --color-danger-soft: rgba(185, 28, 28, 0.08);
+  --color-success: #15803D;
+  --color-warning: #B45309;
+  --color-info: #1D4ED8;
+
+  --shadow-card: 0 12px 24px -16px rgba(8, 11, 18, 0.18);
+  --shadow-glass: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 12px 24px -16px rgba(8, 11, 18, 0.18);
+  --shadow-glow: 0 0 60px -12px rgba(15, 118, 110, 0.25);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: var(--space-8);
+    --section-y: var(--space-24);
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --gutter: var(--space-12);
+    --section-y: var(--space-32);
+  }
+}

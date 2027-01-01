@@ -16,9 +16,17 @@ Updated: 2027-01-02
 
 ## In progress
 
-- Waiting for the identity brief (product name, one-liner, target user,
-  primary CTA, tone) to write real copy.
-- Waiting for `DESIGN.md` from @ruche before any frontend code.
+- Front end on `feat/frontend-landing` (@ruche):
+  - Landing page (hero, flagship, projects, skills, about, contact) and four
+    project detail pages under `frontend/project/`.
+  - Design tokens in `frontend/styles/tokens.css` (dark + light), implemented
+    against `docs/DESIGN.md`.
+  - Contact form state machine mapped to `docs/API.md`; per-state tracking in
+    `docs/UI-STATES.md`.
+  - Theme toggle (system/light/dark, persisted), scroll reveal, reduced-motion
+    and glass fallbacks.
+- Waiting for the Vercel project and preview deployment (deploy gate: approval
+  by @maribelle is tied to a commit hash).
 
 ## Open questions
 
