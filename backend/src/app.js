@@ -122,7 +122,23 @@ function fakeId() {
 }
 
 export function createApp({ store = storeFromEnv(), now = () => Date.now() } = {}) {
+  // Wraps the whole request. Anything that escapes route() is answered with a
+  // JSON 500 while the response can still be written; one bad request never
+  // kills the process.
   return async function handler(req, res) {
+    try {
+      await route(req, res);
+    } catch (err) {
+      console.error('unhandled request error:', err);
+      if (!res.headersSent) {
+        send(res, 500, { ok: false, error: 'server_error' });
+      } else if (!res.writableEnded) {
+        res.end();
+      }
+    }
+  };
+
+  async function route(req, res) {
     const startedAt = Date.now();
     const url = new URL(req.url, 'http://localhost');
     const cors = corsFor(req);
@@ -244,7 +260,7 @@ export function createApp({ store = storeFromEnv(), now = () => Date.now() } = {
     }
 
     return respond(res, startedAt, 201, { ok: true, id }, cors.headers);
-  };
+  }
 }
 
 export function start(port = Number(process.env.PORT ?? 3000)) {
