@@ -27,6 +27,14 @@ vercel deploy --prebuilt=false
 
 Notes:
 
+- `api/contact.js` and `api/health.js` are the serverless entries; both reuse
+  `createApp()`, so the contract stays identical. `vercel.json` pins the build
+  to those files: without it Vercel's zero-config detection picked
+  `src/app.js` as the root entrypoint and every request answered
+  `FUNCTION_INVOCATION_FAILED`.
+- `DEDUPE_SALT` is required on Vercel even in preview, because `NODE_ENV` is
+  `production` there.
+
 - `TRUSTED_PROXY_HOPS=1` is required. Without it every request looks like it
   comes from the proxy, so the rate limiter sees one IP.
 - The store must be Supabase in production. On Vercel, `VERCEL_ENV` decides:
