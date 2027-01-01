@@ -20,12 +20,13 @@ Personal portfolio website for Alfa.
 
 ## Team
 
-| Handle      | Area                                  |
-|-------------|---------------------------------------|
-| Alfa        | Product decisions                     |
-| @elymas     | Architecture, backend, DB, security   |
-| @ruche      | UI/UX, front end                      |
-| @maribelle  | Code review                           |
+| Handle      | Area                                          |
+|-------------|-----------------------------------------------|
+| Alfa        | Product decisions                             |
+| @elymas     | Architecture, backend, DB, security, deploy   |
+| @ruche      | Front end implementation                      |
+| @hshin      | UI/UX: design system, wireframes, visual review|
+| @maribelle  | Code review                                   |
 
 ## Workflow
 
