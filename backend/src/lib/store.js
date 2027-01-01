@@ -3,21 +3,27 @@
 // - memory:   in-process array (tests, local dev)
 // Turso is a documented alternative; see schema.sql and docs/STATUS.md.
 
-const DEDUPE_WINDOW_MS = 10 * 60 * 1000;
+export const DEDUPE_WINDOW_MS = 10 * 60 * 1000;
 
 export function memoryStore() {
   const rows = [];
   return {
     async insert(row) {
-      rows.push({ ...row, created_at: Date.now() });
+      const slot = row.dedupe_slot;
+      const clash = rows.some(
+        (r) => r.email_key === row.email_key && r.msg_hash === row.msg_hash && r.dedupe_slot === slot,
+      );
+      if (clash) throw Object.assign(new Error('conflict'), { code: 'CONFLICT' });
+      rows.push({ ...row });
       return row.id;
     },
     async findRecent(email_key, msg_hash, now = Date.now()) {
+      const since = now - DEDUPE_WINDOW_MS;
       return rows.find(
         (r) =>
           r.email_key === email_key &&
           r.msg_hash === msg_hash &&
-          now - r.created_at < DEDUPE_WINDOW_MS,
+          Date.parse(r.created_at) >= since,
       );
     },
   };
@@ -38,6 +44,9 @@ export function supabaseStore({ url, key, table = 'contact_messages', fetchImpl 
         headers: { ...headers, Prefer: 'return=minimal' },
         body: JSON.stringify(row),
       });
+      // 409 comes from the unique index on (email_key, msg_hash, dedupe_slot):
+      // it closes the check-then-insert race
+      if (res.status === 409) throw Object.assign(new Error('conflict'), { code: 'CONFLICT' });
       if (!res.ok) throw new Error(`supabase insert failed: ${res.status}`);
       return row.id;
     },
