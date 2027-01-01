@@ -66,6 +66,8 @@ Rules:
 - Accent is rare. At most one accent element per viewport region.
 - `--color-accent-alt` is a glow, never a text color.
 - Every text/background pair must reach **4.5:1**; large display text 3:1.
+- `:root` sets `color-scheme: dark` so native controls, scrollbars and form
+  widgets match the theme.
 
 ### 2.2 Typography
 
@@ -132,6 +134,9 @@ No arbitrary spacing values. If a gap is not on the scale, it is wrong.
 Breakpoints: `sm 640`, `md 768`, `lg 1024`, `xl 1280`, `2xl 1536`.
 Mobile-first: styles are written for the smallest screen and added upward.
 
+Anchor targets (`#project`, `#keahlian`, `#tentang`, `#kontak`) set
+`scroll-margin-top: 88px` (72px sticky nav plus 16px of breathing room).
+
 ### 2.6 Z-index
 
 `--z-base 0`, `--z-sticky 100`, `--z-dropdown 200`, `--z-overlay 300`,
@@ -190,8 +195,10 @@ See section 7 for what each duration is used for.
 - One column, labels above fields, 20px gap between fields.
 
 ### Footer
-- Name, year, GitHub link, source `source` values per section
-  (`contact-form`, `footer`, `cta-bottom`).
+- Name, year, GitHub link.
+- `source` values: the hero CTA is an anchor to the form and submits nothing;
+  the main contact section sends `contact-form`, the footer form sends
+  `footer`, and the bottom CTA sends `cta-bottom`.
 
 ---
 
@@ -214,7 +221,10 @@ See section 7 for what each duration is used for.
 States:
 - **hover**: border `--color-border-strong`
 - **focus**: border `--color-accent`, ring `0 0 0 2px var(--color-accent)` at
-  2px offset (`outline: 2px solid; outline-offset: 2px` is acceptable)
+  2px offset (`outline: 2px solid; outline-offset: 2px` is acceptable).
+  Inputs and textarea use `:focus` (the typing state always matters);
+  buttons, links and other pointer targets use `:focus-visible`, so a mouse
+  click does not paint a ring.
 - **error**: border `--color-danger`, background `--color-danger-soft`,
   `aria-invalid="true"`, `aria-describedby` pointing to the error id
 - **disabled**: background `--color-surface-raised`, text `--color-text-muted`,
@@ -222,8 +232,8 @@ States:
 - **readonly**: same as default, no border change
 
 Textarea extra: character counter bottom-right, `--text-xs`,
-`--color-text-muted`; turns `--color-warning` at 90% of 5000 and
-`--color-danger` at or above 5000. Counted in code points (`[...str].length`),
+`--color-text-muted`; turns `--color-warning` at 4500 and `--color-danger`
+only above 5000 (5000 itself is still valid). Counted in code points (`[...str].length`),
 matching the API contract, never `maxlength` alone.
 
 ### 4.2 Label and helper
@@ -249,11 +259,14 @@ matching the API contract, never `maxlength` alone.
 ### 4.4 Inline error region
 
 ```html
-<p id="email-error" class="field-error" role="alert">Format email belum benar…</p>
+<p id="email-error" class="field-error" aria-live="polite">Format email belum benar…</p>
 ```
 
-- `role="alert"` for field-level errors, `aria-live="polite"` for the
-  form-level status region.
+- Field-level errors use `aria-live="polite"`, not `role="alert"`: several
+  invalid fields at once must not fire several assertive interruptions.
+- On submit, focus moves to the first invalid field, so its label and error
+  are read together through `aria-describedby`.
+- The form-level status region is `aria-live="polite"` as well.
 - The form-level region is a single container near the submit button, so
   screen readers announce one message, not five.
 
@@ -273,6 +286,18 @@ matching the API contract, never `maxlength` alone.
 
 Wrapped in a container that is visually hidden but not `display: none`
 (some bots skip hidden fields; some users' password managers fill them).
+
+Because a filled honeypot is answered with a fake success, a false positive
+would silently discard a real message. The client defends against it:
+
+- Clear `hp` right before submit when the user actually typed in a visible
+  field.
+- Add `data-lpignore="true"` and `data-1p-ignore` to the field.
+- Keep `autocomplete="off"` and a name that does not look like an email,
+  password, or address field.
+
+The server behavior does not change: a filled honeypot is still treated as a
+bot. The whole mitigation lives in the client.
 
 ---
 
@@ -410,7 +435,8 @@ Rules:
 
 - `html lang="id"`.
 - Visible focus ring on every interactive element: 2px accent, 2px offset.
-  Never `outline: none` without a replacement.
+  `:focus` for form controls, `:focus-visible` for pointer targets. Never
+  `outline: none` without a replacement.
 - Every input has a real `<label for>`. Placeholder is never the label.
 - Errors: `aria-invalid`, `aria-describedby`, `role="alert"` per field, one
   `aria-live="polite"` region for form-level status.
@@ -445,5 +471,7 @@ names. No component rewrites.
 - Copy matches section 5 exactly.
 - No horizontal scroll at 320px.
 - `prefers-reduced-motion` and the glass fallback verified.
+- No console errors in any state.
+- All form states verified at 320px width, not only at desktop.
 - Lighthouse accessibility ≥ 95.
 - External links open safely and are labelled.
