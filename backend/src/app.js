@@ -2,19 +2,21 @@ import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { validateContact } from './lib/validate.js';
 import { emailKey, messageHash, ipHash } from './lib/hash.js';
-import { rateLimit } from './lib/rateLimit.js';
-import { storeFromEnv } from './lib/store.js';
+import { peek, hit } from './lib/rateLimit.js';
+import { storeFromEnv, DEDUPE_WINDOW_MS } from './lib/store.js';
 
 const MAX_BODY = 16 * 1024;
-// floor for every response so the honeypot path cannot be told apart by time
+// every /api/contact response waits at least this long, success and honeypot
+// alike, so the two paths cannot be told apart by timing
 const PAD_MS = Number(process.env.RESPONSE_PAD_MS ?? 80);
 
-function send(res, status, body) {
+function send(res, status, body, headers = {}) {
   const payload = JSON.stringify(body);
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': Buffer.byteLength(payload),
     'Cache-Control': 'no-store',
+    ...headers,
   });
   res.end(payload);
 }
@@ -24,28 +26,84 @@ function pad(startedAt) {
   return left > 0 ? new Promise((r) => setTimeout(r, left)) : Promise.resolve();
 }
 
+async function respond(res, startedAt, status, body, headers) {
+  await pad(startedAt);
+  send(res, status, body, headers);
+}
+
+// Reads at most MAX_BODY bytes. On overflow it keeps draining the request so
+// the connection stays usable and the client gets a real 413 instead of a
+// reset socket.
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let size = 0;
+    let tooLarge = false;
     const chunks = [];
-    req.on('data', (c) => {
-      size += c.length;
+    req.on('data', (chunk) => {
+      size += chunk.length;
       if (size > MAX_BODY) {
-        reject(Object.assign(new Error('body too large'), { code: 'TOO_LARGE' }));
-        req.destroy();
+        tooLarge = true;
+        chunks.length = 0;
         return;
       }
-      chunks.push(c);
+      chunks.push(chunk);
     });
-    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('end', () => {
+      if (tooLarge) reject(Object.assign(new Error('body too large'), { code: 'TOO_LARGE' }));
+      else resolve(Buffer.concat(chunks).toString('utf8'));
+    });
     req.on('error', reject);
   });
 }
 
-function clientIp(req) {
-  const fwd = req.headers['x-forwarded-for'];
-  if (typeof fwd === 'string' && fwd.length > 0) return fwd.split(',')[0].trim();
-  return req.socket.remoteAddress ?? 'unknown';
+// X-Forwarded-For is client-controlled unless a proxy you own appends to it.
+// Default: trust nothing, use the socket address. Behind Vercel (or any single
+// reverse proxy) set TRUSTED_PROXY_HOPS=1, and the *rightmost* entries are used,
+// because that is the hop your proxy appended.
+export function clientIp(req, env = process.env) {
+  const hops = Number(env.TRUSTED_PROXY_HOPS ?? 0);
+  const socketIp = req.socket.remoteAddress ?? 'unknown';
+  if (!Number.isInteger(hops) || hops <= 0) return socketIp;
+
+  const header = req.headers['x-forwarded-for'];
+  const chain = typeof header === 'string' ? header.split(',').map((s) => s.trim()).filter(Boolean) : [];
+  const index = chain.length - hops;
+  return index >= 0 ? chain[index] : socketIp;
+}
+
+function corsFor(req, env = process.env) {
+  const origin = req.headers.origin;
+  const rules = (env.CORS_ORIGINS ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (!origin) return { hasOrigin: false, allowed: false, headers: {} };
+
+  let host;
+  try {
+    host = new URL(origin).host;
+  } catch {
+    return { hasOrigin: true, allowed: false, headers: {} };
+  }
+
+  const allowed = rules.some((rule) =>
+    rule.startsWith('*.') ? host.endsWith(rule.slice(1)) : origin === rule,
+  );
+
+  if (!allowed) return { hasOrigin: true, allowed: false, headers: {} };
+
+  return {
+    hasOrigin: true,
+    allowed: true,
+    headers: {
+      'Access-Control-Allow-Origin': origin,
+      Vary: 'Origin',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Max-Age': '600',
+    },
+  };
 }
 
 function fakeId() {
@@ -54,64 +112,104 @@ function fakeId() {
 
 export function createApp({ store = storeFromEnv(), now = () => Date.now() } = {}) {
   return async function handler(req, res) {
-    const startedAt = now();
+    const startedAt = Date.now();
     const url = new URL(req.url, 'http://localhost');
+    const cors = corsFor(req);
+
+    if (req.method === 'OPTIONS' && url.pathname === '/api/contact') {
+      if (cors.hasOrigin && !cors.allowed) {
+        return send(res, 403, { ok: false, error: 'origin_not_allowed' });
+      }
+      res.writeHead(204, cors.headers);
+      return res.end();
+    }
 
     if (req.method === 'GET' && url.pathname === '/api/health') {
-      return send(res, 200, { ok: true, version: process.env.APP_VERSION ?? '1.0.0' });
+      return send(res, 200, { ok: true, version: process.env.APP_VERSION ?? '1.0.0' }, cors.headers);
     }
 
-    if (req.method !== 'POST' || url.pathname !== '/api/contact') {
-      return send(res, 404, { ok: false, error: 'not_found' });
+    if (url.pathname !== '/api/contact') {
+      return send(res, 404, { ok: false, error: 'not_found' }, cors.headers);
     }
+    if (req.method !== 'POST') {
+      return send(res, 405, { ok: false, error: 'method_not_allowed' }, cors.headers);
+    }
+
+    // ---- /api/contact ----
+    const ip = clientIp(req);
+    const ipKey = ipHash(ip);
+    const ipState = peek(ipKey, now());
+    if (!ipState.allowed) {
+      return respond(
+        res,
+        startedAt,
+        429,
+        { ok: false, error: 'rate_limited', retry_after: ipState.retryAfter },
+        { ...cors.headers, 'Retry-After': String(ipState.retryAfter) },
+      );
+    }
+    hit(ipKey, now());
 
     let body;
     try {
-      const raw = await readBody(req);
-      body = JSON.parse(raw);
+      body = JSON.parse(await readBody(req));
     } catch (err) {
-      const status = err.code === 'TOO_LARGE' ? 413 : 400;
-      return send(res, status, { ok: false, error: 'malformed_body' });
+      const tooLarge = err.code === 'TOO_LARGE';
+      return respond(
+        res,
+        startedAt,
+        tooLarge ? 413 : 400,
+        { ok: false, error: tooLarge ? 'payload_too_large' : 'malformed_body' },
+        cors.headers,
+      );
     }
     if (body === null || typeof body !== 'object' || Array.isArray(body)) {
-      return send(res, 400, { ok: false, error: 'malformed_body' });
-    }
-
-    const ip = clientIp(req);
-    const ipKey = ipHash(ip);
-    const emailGuess = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
-    const emailGuessKey = emailGuess ? emailKey(emailGuess) : null;
-
-    for (const key of [ipKey, emailGuessKey]) {
-      if (!key) continue;
-      const rl = rateLimit(key, now());
-      if (!rl.allowed) {
-        return send(res, 429, { ok: false, error: 'rate_limited', retry_after: rl.retryAfter });
-      }
+      return respond(res, startedAt, 400, { ok: false, error: 'malformed_body' }, cors.headers);
     }
 
     const v = validateContact(body);
     if (!v.ok) {
-      return send(res, 422, { ok: false, error: 'validation_failed', fields: v.fields });
+      return respond(
+        res,
+        startedAt,
+        422,
+        { ok: false, error: 'validation_failed', fields: v.fields },
+        cors.headers,
+      );
     }
 
     const { name, email, message, source } = v.data;
     const key = emailKey(email);
+
+    // identity bucket is scoped to this IP on purpose: a global per-email
+    // bucket lets anyone lock a victim out of the form for a minute, for free
+    const identityKey = `${key}:${ipKey}`;
+    const idState = peek(identityKey, now());
+    if (!idState.allowed) {
+      return respond(
+        res,
+        startedAt,
+        429,
+        { ok: false, error: 'rate_limited', retry_after: idState.retryAfter },
+        { ...cors.headers, 'Retry-After': String(idState.retryAfter) },
+      );
+    }
+    hit(identityKey, now());
+
     const msgHash = messageHash(message);
     const honeypot = typeof body.hp === 'string' && body.hp.length > 0;
 
     // identical query on both paths: the honeypot must not skip work
     const dup = await store.findRecent(key, msgHash, now());
     if (dup) {
-      return send(res, 409, { ok: false, error: 'duplicate_message' });
+      return respond(res, startedAt, 409, { ok: false, error: 'duplicate_message' }, cors.headers);
     }
 
     if (honeypot) {
-      await pad(startedAt);
-      return send(res, 201, { ok: true, id: fakeId() });
+      return respond(res, startedAt, 201, { ok: true, id: fakeId() }, cors.headers);
     }
 
-    const id = `c_${randomBytes(12).toString('hex')}`;
+    const id = fakeId();
     try {
       await store.insert({
         id,
@@ -121,15 +219,20 @@ export function createApp({ store = storeFromEnv(), now = () => Date.now() } = {
         source,
         email_key: key,
         msg_hash: msgHash,
+        dedupe_slot: Math.floor(now() / DEDUPE_WINDOW_MS),
         ip_hash: ipKey,
         user_agent: String(req.headers['user-agent'] ?? '').slice(0, 255),
         created_at: new Date(now()).toISOString(),
       });
-    } catch {
-      return send(res, 500, { ok: false, error: 'server_error' });
+    } catch (err) {
+      if (err.code === 'CONFLICT') {
+        return respond(res, startedAt, 409, { ok: false, error: 'duplicate_message' }, cors.headers);
+      }
+      console.error('contact insert failed:', err.message);
+      return respond(res, startedAt, 500, { ok: false, error: 'server_error' }, cors.headers);
     }
 
-    return send(res, 201, { ok: true, id });
+    return respond(res, startedAt, 201, { ok: true, id }, cors.headers);
   };
 }
 

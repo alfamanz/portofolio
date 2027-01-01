@@ -1,19 +1,33 @@
 import { createHmac } from 'node:crypto';
 
-// hash email so the raw address is not stored in the dedupe index
+// One secret for every digest. Required in production: a default salt would
+// make the hashes reversible (the IP space is only 2^32).
+function secret() {
+  const value = process.env.DEDUPE_SALT;
+  if (value && value.length > 0) return value;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('DEDUPE_SALT is required in production');
+  }
+  return 'dev-only-salt';
+}
+
+function digest(purpose, value) {
+  return createHmac('sha256', secret())
+    .update(purpose)
+    .update('\0')
+    .update(String(value))
+    .digest('hex');
+}
+
 export function emailKey(email) {
-  const salt = process.env.DEDUPE_SALT ?? 'dev-only-salt';
-  return createHmac('sha256', salt).update(email).digest('hex');
+  return digest('email', email);
 }
 
 export function messageHash(message) {
-  return createHmac('sha256', 'dedupe')
-    .update(message.trim().toLowerCase())
-    .digest('hex');
+  return digest('message', message.trim().toLowerCase());
 }
 
 // raw IPs are never stored, only this digest
 export function ipHash(ip) {
-  const salt = process.env.DEDUPE_SALT ?? 'dev-only-salt';
-  return createHmac('sha256', salt).update(String(ip)).digest('hex');
+  return digest('ip', ip);
 }
