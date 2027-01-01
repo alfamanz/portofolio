@@ -103,6 +103,9 @@ function corsFor(req, env = process.env) {
       Vary: 'Origin',
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
+      // Retry-After is not a CORS-safelisted response header: without this the
+      // browser hides it from JS on cross-origin calls
+      'Access-Control-Expose-Headers': 'Retry-After',
       'Access-Control-Max-Age': '600',
     },
   };
@@ -131,7 +134,9 @@ export function createApp({ store = storeFromEnv(), now = () => Date.now() } = {
     } catch (err) {
       console.error('unhandled request error:', err);
       if (!res.headersSent) {
-        send(res, 500, { ok: false, error: 'server_error' });
+        // CORS headers are normally computed inside route(); recompute here so
+        // the browser can actually read this 500 instead of reporting offline
+        send(res, 500, { ok: false, error: 'server_error' }, corsFor(req).headers);
       } else if (!res.writableEnded) {
         res.end();
       }
