@@ -75,7 +75,7 @@
   }
 
   function isValidEmail(value) {
-    return /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(value) && !hasControlChars(value, false);
+    return /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,63}$/.test(value) && !hasControlChars(value, false);
   }
 
   function validateField(key) {
@@ -197,10 +197,22 @@
   }
 
   function applyServerFields(data) {
-    if (!data || !data.fields) return;
+    if (!data || !data.fields) return [];
+    var unmapped = [];
     Object.keys(data.fields).forEach(function (key) {
-      if (fields[key]) setFieldError(key, data.fields[key]);
+      if (fields[key]) {
+        setFieldError(key, data.fields[key]);
+      } else {
+        unmapped.push(key);
+      }
     });
+    return unmapped;
+  }
+
+  function endpoint() {
+    var meta = document.querySelector('meta[name="api-base"]');
+    var base = meta ? meta.getAttribute('content').trim() : '';
+    return base ? base.replace(/\/+$/, '') + '/api/contact' : form.action;
   }
 
   function submitForm() {
@@ -235,7 +247,7 @@
 
     setPending(true);
 
-    fetch(form.action, {
+    fetch(endpoint(), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -273,12 +285,20 @@
       var error = data.error || STATUS_ERROR[response.status] || 'server_error';
 
       if (error === 'validation_failed') {
-        applyServerFields(data);
+        var unmapped = applyServerFields(data);
+        if (unmapped.length) {
+          var extra = unmapped.map(function (key) {
+            return (FIELD_COPY[key] && FIELD_COPY[key][data.fields[key]]) || 'Ada yang tidak beres di halaman ini. Muat ulang lalu coba lagi.';
+          }).join(' ');
+          showStatus('error', extra, false);
+        }
         var first = Object.keys(data.fields || {})[0];
         if (first && fields[first]) fields[first].input.focus();
         return;
       }
 
+      // 403 cannot succeed by retrying (configuration), and 413 needs the
+      // message shortened first, so neither offers a retry button.
       var retryable = error === 'rate_limited' || error === 'server_error';
       var seconds = error === 'rate_limited' ? retryAfterSeconds(response, data) : null;
       var message = STATUS_COPY[error] || STATUS_COPY.server_error;
@@ -319,10 +339,12 @@
     });
   });
 
-  retryButton.addEventListener('click', function () {
-    if (retryButton.disabled) return;
-    submitForm();
-  });
+  if (retryButton) {
+    retryButton.addEventListener('click', function () {
+      if (retryButton.disabled) return;
+      submitForm();
+    });
+  }
 
   updateCounter();
 })();

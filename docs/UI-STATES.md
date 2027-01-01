@@ -39,7 +39,7 @@ All reasons below are mapped to copy. Enum is closed; a new reason requires an A
 | `name` | `required`, `invalid_chars`, `too_long` | ditangani |
 | `email` | `required`, `invalid_email` | ditangani |
 | `message` | `required`, `invalid_chars`, `too_short`, `too_long` | ditangani |
-| `source` | `invalid` | ditangani (copy never blames the person) |
+| `source` | `invalid` | ditangani (copy never blames the person; rendered in the form status region because `source` has no input) |
 
 ## Client-side validation
 
@@ -47,6 +47,13 @@ Mirrors `API.md` exactly: values are trimmed first, lengths are counted in code
 points (`[...str].length`), never `maxlength` alone. Control characters are
 rejected, except `\n`, `\r`, `\t` in `message`. A field error clears as soon as
 the person edits that field.
+
+## Configuration
+
+The API endpoint is `form.action` by default. In production the backend may be
+on another origin: set `<meta name="api-base" content="https://backend...">` in
+`index.html`, or add a Vercel rewrite for `/api/*`. Without one of the two the
+form gets a 404 and shows the generic client-bug message.
 
 ## Not handled yet
 

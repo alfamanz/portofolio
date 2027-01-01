@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id" data-theme="dark">
+<html lang="id" class="no-js" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="../styles/main.css">
   <script>
     (function () {
+      document.documentElement.classList.remove('no-js');
       var stored = 'system';
       try { stored = localStorage.getItem('portfolio-theme') || 'system'; } catch (e) {}
       var systemDark = window.matchMedia('(prefers-color-scheme: dark)');
@@ -27,7 +28,7 @@
     <div class="container detail-topbar">
       <a class="back-link" href="/#project">← Semua project</a>
       <span class="detail-topbar__title">SalzWrite</span>
-      <button class="icon-button" type="button" id="theme-toggle" aria-label="Ganti ke tema terang">
+      <button class="icon-button" type="button" id="theme-toggle" aria-label="Tema sistem. Ganti ke tema terang">
         <svg data-theme-icon="system" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
           <rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>
         </svg>

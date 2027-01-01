@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="id" data-theme="dark">
+<html lang="id" class="no-js" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Alfa - AI Software Developer, Go Developer, Full-Stack Developer</title>
   <meta name="description" content="Portofolio Alfa: membangun sistem perangkat lunak cerdas - agen AI otonom, backend, dan aplikasi web modern.">
   <meta name="theme-color" content="#080B12">
+  <meta name="api-base" content="">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Alfa - AI Software Developer">
   <meta property="og:description" content="Agen AI otonom, backend, dan aplikasi web modern.">
@@ -15,6 +16,7 @@
   <link rel="stylesheet" href="styles/main.css">
   <script>
     (function () {
+      document.documentElement.classList.remove('no-js');
       var stored = 'system';
       try { stored = localStorage.getItem('portfolio-theme') || 'system'; } catch (e) {}
       var systemDark = window.matchMedia('(prefers-color-scheme: dark)');
@@ -26,11 +28,13 @@
       document.documentElement.style.colorScheme = theme;
       window.__portfolioTheme = { get: function () { return stored; }, resolve: resolve };
       systemDark.addEventListener('change', function () {
-        if (stored === 'system') {
-          var next = resolve();
-          document.documentElement.dataset.theme = next;
-          document.documentElement.style.colorScheme = next;
-        }
+        // Read the stored choice fresh: the page may have changed it since load.
+        var current = 'system';
+        try { current = localStorage.getItem('portfolio-theme') || 'system'; } catch (e) {}
+        if (current !== 'system') return;
+        var next = systemDark.matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = next;
+        document.documentElement.style.colorScheme = next;
       });
     })();
   </script>
@@ -60,7 +64,7 @@
       </nav>
 
       <div class="topbar__actions">
-        <button class="icon-button" type="button" id="theme-toggle" aria-label="Ganti ke tema terang">
+        <button class="icon-button" type="button" id="theme-toggle" aria-label="Tema sistem. Ganti ke tema terang">
           <svg data-theme-icon="system" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
             <rect x="3" y="4" width="18" height="12" rx="2"/>
             <path d="M8 20h8M12 16v4"/>
@@ -95,12 +99,6 @@
     <!-- Hero -->
     <section class="hero">
       <div class="container hero__inner">
-        <span class="monogram" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 20 12 4l8 16"/>
-            <path d="M7.5 14h9"/>
-          </svg>
-        </span>
         <p class="eyebrow">AI Software Developer · Go · Full-Stack</p>
         <h1 class="hero__name">Alfa</h1>
         <p class="hero__lead">Membangun sistem perangkat lunak cerdas: agen AI otonom, backend, dan aplikasi web modern.</p>

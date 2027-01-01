@@ -6,6 +6,11 @@
 
   var STORAGE_KEY = 'portfolio-theme';
   var ORDER = ['system', 'light', 'dark'];
+  var STATE_LABEL = {
+    system: 'Tema sistem',
+    light: 'Tema terang',
+    dark: 'Tema gelap'
+  };
   var NEXT_LABEL = {
     system: 'Ganti ke tema terang',
     light: 'Ganti ke tema gelap',
@@ -39,7 +44,7 @@
       try { localStorage.setItem(STORAGE_KEY, value); } catch (e) {}
     }
     if (toggle) {
-      toggle.setAttribute('aria-label', NEXT_LABEL[value]);
+      toggle.setAttribute('aria-label', STATE_LABEL[value] + '. ' + NEXT_LABEL[value]);
     }
     icons.forEach(function (icon) {
       // SVGElement has no `hidden` property, so set the attribute directly.
@@ -59,9 +64,8 @@
     });
   }
 
-  systemDark.addEventListener('change', function () {
-    if (theme === 'system') applyTheme('system', false);
-  });
+  // The inline head script owns the system-preference listener, so there is
+  // exactly one place that reacts to the OS theme changing.
 
   /* ---------- Mobile navigation ---------- */
 
