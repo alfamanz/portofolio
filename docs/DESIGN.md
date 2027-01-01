@@ -80,8 +80,8 @@ Same semantic names, different values. No component changes.
 | `--color-surface-raised` | `#151D2B` | `#EDF1F7` |
 | `--color-glass` | `rgba(255,255,255,0.04)` | `rgba(15,21,32,0.04)` |
 | `--color-glass-strong` | `rgba(255,255,255,0.07)` | `rgba(15,21,32,0.07)` |
-| `--color-border` | `rgba(255,255,255,0.08)` | `rgba(8,11,18,0.10)` |
-| `--color-border-strong` | `rgba(255,255,255,0.14)` | `rgba(8,11,18,0.18)` |
+| `--color-border` | `rgba(255,255,255,0.08)` | `rgba(8,11,18,0.14)` |
+| `--color-border-strong` | `rgba(255,255,255,0.14)` | `rgba(8,11,18,0.24)` |
 | `--color-text` | `#E6EDF5` | `#0B1220` |
 | `--color-text-secondary` | `#B4C0CE` | `#33415C` |
 | `--color-text-muted` | `#8B98A9` | `#5A6B85` |
@@ -329,6 +329,9 @@ matching the API contract, never `maxlength` alone.
   invalid fields at once must not fire several assertive interruptions.
 - On submit, focus moves to the first invalid field, so its label and error
   are read together through `aria-describedby`.
+- `source` has no visible input, so its error is rendered in the form-level
+  status region with the §5.1 copy, never dropped. A `422` that only contains
+  `source` must still produce visible feedback.
 - The form-level status region is `aria-live="polite"` as well.
 - The form-level region is a single container near the submit button, so
   screen readers announce one message, not five.
@@ -364,8 +367,10 @@ bot. The whole mitigation lives in the client.
 
 ### 4.7 Monogram
 
-- Inline SVG, a single `A`, 56px in the hero and 40px in the top bar and on
-  detail pages, inside a glass circle with a 1px accent border.
+- Inline SVG, a single `A`, 40px, in the top bar and on detail pages, inside
+  a glass circle with a 1px accent border.
+- It appears once per viewport. It is not repeated in the hero: the `h1`
+  already carries the name, and a second `A` above the eyebrow is noise.
 - Drawn as geometry, not live text, so it stays sharp at any DPI and does not
   depend on the display font loading.
 - Decorative: `aria-hidden="true"`, no `alt`. The `h1` already says "Alfa".
@@ -374,9 +379,11 @@ bot. The whole mitigation lives in the client.
 
 ### 4.8 Theme toggle
 
-- Icon-only button, 44×44 hit area, in the top bar. Its `aria-label` states
-  the next action (`Ganti ke tema terang`, `Ganti ke tema gelap`,
-  `Ikuti tema sistem`).
+- Icon-only button, 44×44 hit area, in the top bar. The icon shows the
+  **current** state (sun = light, moon = dark, monitor = system), and the
+  `aria-label` states both: `Tema terang. Ganti ke tema gelap.`
+  (`Tema gelap. Ikuti tema sistem.`, `Tema sistem. Ganti ke tema terang.`).
+  Icon and label never disagree about which state is active.
 - Three states, cycling in that order: `system` → `light` → `dark` → `system`.
   Default is `system`.
 - The preference is stored in `localStorage` under `portfolio-theme` with
