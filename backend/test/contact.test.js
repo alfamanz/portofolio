@@ -142,18 +142,23 @@ test('same email and message twice is 409', async () => {
 });
 
 test('sixth request in the window is 429 with body and Retry-After header', async () => {
-  await withServer(async ({ base }) => {
-    for (let i = 0; i < 5; i += 1) {
-      const res = await post(base, { ...valid, message: `Pesan nomor ${i} yang cukup panjang.` });
-      assert.equal(res.status, 201);
-    }
-    const res = await post(base, { ...valid, message: 'Pesan keenam yang cukup panjang.' });
-    assert.equal(res.status, 429);
-    const body = await res.json();
-    assert.equal(body.error, 'rate_limited');
-    assert.ok(body.retry_after >= 1 && body.retry_after <= 60);
-    assert.equal(res.headers.get('retry-after'), String(body.retry_after));
-  });
+  await withServer(
+    async ({ base }) => {
+      const origin = { Origin: 'https://portofolio.vercel.app' };
+      for (let i = 0; i < 5; i += 1) {
+        const res = await post(base, { ...valid, message: `Pesan nomor ${i} yang cukup panjang.` }, origin);
+        assert.equal(res.status, 201);
+      }
+      const res = await post(base, { ...valid, message: 'Pesan keenam yang cukup panjang.' }, origin);
+      assert.equal(res.status, 429);
+      const body = await res.json();
+      assert.equal(body.error, 'rate_limited');
+      assert.ok(body.retry_after >= 1 && body.retry_after <= 60);
+      assert.equal(res.headers.get('retry-after'), String(body.retry_after));
+      assert.match(res.headers.get('access-control-expose-headers') ?? '', /Retry-After/);
+    },
+    { CORS_ORIGINS: 'https://portofolio.vercel.app' },
+  );
 });
 
 test('rate limit resets after the window', async () => {
@@ -345,16 +350,22 @@ test('a throwing store gets a JSON 500 and the process keeps serving', async () 
   const srv = createServer(createApp({ store }));
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${srv.address().port}`;
+  const savedOrigins = process.env.CORS_ORIGINS;
+  process.env.CORS_ORIGINS = 'https://portofolio.vercel.app';
   try {
-    const res = await post(base, valid);
+    const res = await post(base, valid, { Origin: 'https://portofolio.vercel.app' });
     assert.equal(res.status, 500);
     assert.deepEqual(await res.json(), { ok: false, error: 'server_error' });
+    // the browser must be able to read this 500, or the UI shows "offline"
+    assert.equal(res.headers.get('access-control-allow-origin'), 'https://portofolio.vercel.app');
 
     // the process is still alive and the next request is served normally
     boom = false;
     const next = await post(base, { ...valid, email: 'next@example.com' });
     assert.equal(next.status, 201);
   } finally {
+    if (savedOrigins === undefined) delete process.env.CORS_ORIGINS;
+    else process.env.CORS_ORIGINS = savedOrigins;
     await new Promise((r) => srv.close(r));
   }
 });
