@@ -334,6 +334,8 @@ test('production without Supabase config refuses to start', async () => {
   const { storeFromEnv } = await import('../src/lib/store.js');
   assert.throws(() => storeFromEnv({ NODE_ENV: 'production' }), /SUPABASE_URL/);
   assert.ok(storeFromEnv({ NODE_ENV: 'development' }));
+  // explicit opt-out for preview deployments only
+  assert.ok(storeFromEnv({ NODE_ENV: 'production', ALLOW_MEMORY_STORE: '1' }));
 });
 
 test('a throwing store gets a JSON 500 and the process keeps serving', async () => {

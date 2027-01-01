@@ -1,0 +1,70 @@
+# Deploy
+
+Two Vercel projects from one repo, plus GitHub as the source of truth.
+
+| Project | Root directory | What it is |
+|---|---|---|
+| `portofolio-web` | `frontend` | static landing page + project pages |
+| `portofolio-api` | `backend` | `POST /api/contact`, `GET /api/health` via `api/[...path].js` |
+
+## Gate
+
+No deployment until @maribelle approves a specific commit hash. The approval is
+recorded in `docs/STATUS.md` and reopens on any code change.
+
+## 1. API project
+
+```sh
+cd backend
+vercel link            # create/link the project
+vercel env add DEDUPE_SALT production
+vercel env add SUPABASE_URL production
+vercel env add SUPABASE_SERVICE_ROLE_KEY production
+vercel env add TRUSTED_PROXY_HOPS production   # value: 1 (Vercel is one proxy hop)
+vercel env add CORS_ORIGINS production         # https://<frontend-domain>
+vercel deploy --prebuilt=false
+```
+
+Notes:
+
+- `TRUSTED_PROXY_HOPS=1` is required. Without it every request looks like it
+  comes from the proxy, so the rate limiter sees one IP.
+- The store must be Supabase in production. For a throwaway preview you may set
+  `ALLOW_MEMORY_STORE=1`; messages are then lost between invocations.
+- The rate limiter is in-memory per serverless instance. It is a speed bump, not
+  a wall. Real abuse control belongs at the edge (Cloudflare/Vercel WAF).
+
+## 2. Web project
+
+```sh
+cd frontend
+vercel link
+vercel deploy
+```
+
+Point the form at the API origin, in `frontend/index.html`:
+
+```html
+<meta name="api-base" content="https://<api-project>.vercel.app">
+```
+
+Alternative: a rewrite in the web project's `vercel.json`:
+
+```json
+{ "rewrites": [{ "source": "/api/(.*)", "destination": "https://<api-project>.vercel.app/api/$1" }] }
+```
+
+One of the two is required. Without it the form posts to the web origin and
+gets a `404`.
+
+## 3. Verify
+
+```sh
+curl -i https://<api-project>.vercel.app/api/health
+curl -i -X POST https://<api-project>.vercel.app/api/contact \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Deploy check","email":"check@example.com","message":"Halo dari deploy check."}'
+```
+
+Then submit the real form from the deployed page and confirm the row lands in
+Supabase.
