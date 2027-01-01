@@ -71,5 +71,9 @@ export function storeFromEnv(env = process.env) {
   if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
     return supabaseStore({ url: env.SUPABASE_URL, key: env.SUPABASE_SERVICE_ROLE_KEY });
   }
+  // never fall back to memory in production: messages would vanish on restart
+  if (env.NODE_ENV === 'production') {
+    throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required in production');
+  }
   return memoryStore();
 }

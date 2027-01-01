@@ -35,7 +35,7 @@ All responses are `application/json; charset=utf-8` with an explicit
 |-----------|--------|----------|---------------------------------------------------------------|
 | `name`    | string | yes      | 1–100 code points after trim, no control characters            |
 | `email`   | string | yes      | trimmed, lowercased, `local@domain.tld`, TLD 2–63 letters       |
-| `message` | string | yes      | 10–5000 code points after trim                                 |
+| `message` | string | yes      | 10–5000 code points after trim; `\n`, `\r`, `\t` allowed, other control characters (including NUL) → `422 invalid_chars` |
 | `source`  | string | no       | enum `contact-form`, `footer`, `cta-bottom`. Omitted → `contact-form`. Any other value → `422`. |
 | `hp`      | string | no       | honeypot. Must be empty. Clients send `""` or omit it.          |
 
@@ -149,4 +149,9 @@ No auth. Must not touch the database.
    Needs Alfa's call.
 2. Turso vs Supabase for the messages table. Deferred; adapter is ready.
 3. Production secrets: `DEDUPE_SALT` is required when `NODE_ENV=production`
-   (the server refuses to start without it).
+   (the server refuses to start without it), and so are `SUPABASE_URL` +
+   `SUPABASE_SERVICE_ROLE_KEY` (no silent fallback to the in-memory store).
+4. Every unexpected handler error is answered as JSON `500 server_error`; the
+   process keeps serving. A raw `clientError` (broken HTTP at the parser level)
+   is still out of scope for this PR and closes the socket, which the UI maps
+   to `offline`.

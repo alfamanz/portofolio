@@ -309,3 +309,52 @@ test('email is normalized before storage', async () => {
     assert.equal(row.email, 'alfa@example.com');
   });
 });
+
+test('NUL byte in message is 422, not a Postgres error later', async () => {
+  await withServer(async ({ base }) => {
+    const res = await post(base, { ...valid, message: 'Halo\u0000dunia, pesan ini cukup panjang.' });
+    assert.equal(res.status, 422);
+    assert.equal((await res.json()).fields.message, 'invalid_chars');
+  });
+});
+
+test('newlines in message are accepted', async () => {
+  await withServer(async ({ base }) => {
+    const res = await post(base, { ...valid, message: 'Baris pertama.\nBaris kedua.\n\tIndentasi.' });
+    assert.equal(res.status, 201);
+  });
+});
+
+test('production without Supabase config refuses to start', async () => {
+  const { storeFromEnv } = await import('../src/lib/store.js');
+  assert.throws(() => storeFromEnv({ NODE_ENV: 'production' }), /SUPABASE_URL/);
+  assert.ok(storeFromEnv({ NODE_ENV: 'development' }));
+});
+
+test('a throwing store gets a JSON 500 and the process keeps serving', async () => {
+  resetRateLimit();
+  const inner = memoryStore();
+  let boom = true;
+  const store = {
+    insert: (...args) => inner.insert(...args),
+    findRecent: async (...args) => {
+      if (boom) throw new Error('supabase down');
+      return inner.findRecent(...args);
+    },
+  };
+  const srv = createServer(createApp({ store }));
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    const res = await post(base, valid);
+    assert.equal(res.status, 500);
+    assert.deepEqual(await res.json(), { ok: false, error: 'server_error' });
+
+    // the process is still alive and the next request is served normally
+    boom = false;
+    const next = await post(base, { ...valid, email: 'next@example.com' });
+    assert.equal(next.status, 201);
+  } finally {
+    await new Promise((r) => srv.close(r));
+  }
+});

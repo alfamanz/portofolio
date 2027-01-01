@@ -1,6 +1,9 @@
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,63}$/;
 const SOURCES = new Set(['contact-form', 'footer', 'cta-bottom']);
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
+// newlines and tabs are legitimate in a message; NUL and friends are not, and
+// Postgres text cannot store NUL anyway (it fails with 22P05)
+const MESSAGE_CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 
 const LIMITS = { name: 100, messageMin: 10, messageMax: 5000 };
 
@@ -23,6 +26,7 @@ export function validateContact(body) {
 
   const message = typeof body.message === 'string' ? body.message.trim() : '';
   if (!message) fields.message = 'required';
+  else if (MESSAGE_CONTROL.test(message)) fields.message = 'invalid_chars';
   else if (count(message) < LIMITS.messageMin) fields.message = 'too_short';
   else if (count(message) > LIMITS.messageMax) fields.message = 'too_long';
 
