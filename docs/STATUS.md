@@ -7,6 +7,12 @@ Updated: 2027-01-02
 - Repo `alfamanz/portofolio` created, default branch `main`.
 - Repo skeleton: `docs/`, `frontend/`, `backend/`.
 - `docs/API.md` draft written (contact form + health check).
+- Backend contact endpoint implemented on `feat/backend-contact`:
+  - `POST /api/contact`, `GET /api/health` (Node, zero dependencies)
+  - Validation, sliding-window rate limit, honeypot with padded timing, dedupe
+  - Storage adapter: Supabase PostgREST (prod) or in-memory (dev/test)
+  - `backend/schema.sql` for Postgres, RLS enabled with no anon policies
+  - 11 tests, all passing (`cd backend && npm test`)
 
 ## In progress
 
@@ -22,6 +28,15 @@ Updated: 2027-01-02
 | 2 | Storage for contact messages: Supabase or Turso | @elymas / @maribelle |
 | 3 | Email notification in v1 or later | Alfa |
 | 4 | API contract lock after review | @ruche, @maribelle |
+
+## Deploy gate
+
+No deployment to Vercel until @maribelle has reviewed and approved the code.
+Approval is recorded here, with the commit hash it applies to.
+
+| Target | Approved by | Commit | Date |
+|--------|-------------|--------|------|
+| Vercel (preview + prod) | pending | — | — |
 
 ## Branches
 
