@@ -80,7 +80,7 @@ Same semantic names, different values. No component changes.
 | `--color-surface-raised` | `#151D2B` | `#EDF1F7` |
 | `--color-glass` | `rgba(255,255,255,0.04)` | `rgba(15,21,32,0.04)` |
 | `--color-glass-strong` | `rgba(255,255,255,0.07)` | `rgba(15,21,32,0.07)` |
-| `--color-border` | `rgba(255,255,255,0.08)` | `rgba(8,11,18,0.14)` |
+| `--color-border` | `rgba(255,255,255,0.08)` | `rgba(8,11,18,0.16)` |
 | `--color-border-strong` | `rgba(255,255,255,0.14)` | `rgba(8,11,18,0.24)` |
 | `--color-text` | `#E6EDF5` | `#0B1220` |
 | `--color-text-secondary` | `#B4C0CE` | `#33415C` |
@@ -193,8 +193,11 @@ See section 7 for what each duration is used for.
 ### Hero
 - Full viewport height minus the nav height on mobile, min 640px on desktop.
 - Left aligned on desktop (max 720px), centered on mobile.
-- Internal rhythm is grouped, not uniform: 12px eyebrow → name, 24px
-  name → lead, 32px lead → actions.
+- Rhythm is grouped and expressed with `gap`, never `margin`, inside the
+  centered flex column: three wrappers (eyebrow + name, lead, actions) with
+  12px, 24px and 32px gaps between them. A margin inside a centered flex
+  column shifts the ink without shifting the box, so the hero reads
+  bottom-heavy even when the box is centered.
 - On short desktop viewports (`min-width: 768px` and `max-height: 760px`) the
   hero drops its `min-height` and keeps 64px vertical padding, so the first
   screen is not a half-empty column.
