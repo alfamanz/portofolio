@@ -29,8 +29,9 @@ Notes:
 
 - `TRUSTED_PROXY_HOPS=1` is required. Without it every request looks like it
   comes from the proxy, so the rate limiter sees one IP.
-- The store must be Supabase in production. For a throwaway preview you may set
-  `ALLOW_MEMORY_STORE=1`; messages are then lost between invocations.
+- The store must be Supabase in production. On Vercel, `VERCEL_ENV` decides:
+  preview may fall back to memory, production never does, even with
+  `ALLOW_MEMORY_STORE=1` set.
 - The rate limiter is in-memory per serverless instance. It is a speed bump, not
   a wall. Real abuse control belongs at the edge (Cloudflare/Vercel WAF).
 
@@ -56,6 +57,11 @@ Alternative: a rewrite in the web project's `vercel.json`:
 
 One of the two is required. Without it the form posts to the web origin and
 gets a `404`.
+
+Preview deployments get a random origin per branch. If a preview is used to test
+the form, add its origin to `CORS_ORIGINS` on the API project (or a glob such as
+`https://portofolio-*.vercel.app`), otherwise the preflight answers `403` and the
+browser reports a network error.
 
 ## 3. Verify
 
