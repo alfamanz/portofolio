@@ -191,8 +191,13 @@ See section 7 for what each duration is used for.
 ## 3. Page layout
 
 ### Hero
-- Full viewport height minus 80px on mobile, min 640px on desktop.
+- Full viewport height minus the nav height on mobile, min 640px on desktop.
 - Left aligned on desktop (max 720px), centered on mobile.
+- Internal rhythm is grouped, not uniform: 12px eyebrow → name, 24px
+  name → lead, 32px lead → actions.
+- On short desktop viewports (`min-width: 768px` and `max-height: 760px`) the
+  hero drops its `min-height` and keeps 64px vertical padding, so the first
+  screen is not a half-empty column.
 - Eyebrow: `AI SOFTWARE DEVELOPER · GO · FULL-STACK`.
 - Name at display size, then one sentence, then the two CTAs in a row
   (stacked full-width on mobile).
