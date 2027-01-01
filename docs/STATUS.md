@@ -36,7 +36,9 @@ Approval is recorded here, with the commit hash it applies to.
 
 | Target | Approved by | Commit | Date |
 |--------|-------------|--------|------|
-| Vercel (preview + prod) | pending | — | — |
+| Vercel (preview + prod) | @maribelle | `b879e79` | 2027-01-02 |
+
+Note: approval is tied to the hash. Any later code change reopens the gate.
 
 ## Branches
 
