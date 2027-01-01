@@ -66,8 +66,40 @@ Rules:
 - Accent is rare. At most one accent element per viewport region.
 - `--color-accent-alt` is a glow, never a text color.
 - Every text/background pair must reach **4.5:1**; large display text 3:1.
-- `:root` sets `color-scheme: dark` so native controls, scrollbars and form
-  widgets match the theme.
+- `:root` sets `color-scheme` to match the active theme (`dark` or `light`) so
+  native controls, scrollbars and form widgets follow it.
+
+#### Light theme
+
+Same semantic names, different values. No component changes.
+
+| Token | Dark | Light |
+|---|---|---|
+| `--color-canvas` | `#080B12` | `#F6F8FB` |
+| `--color-surface` | `#0F1520` | `#FFFFFF` |
+| `--color-surface-raised` | `#151D2B` | `#EDF1F7` |
+| `--color-glass` | `rgba(255,255,255,0.04)` | `rgba(15,21,32,0.04)` |
+| `--color-glass-strong` | `rgba(255,255,255,0.07)` | `rgba(15,21,32,0.07)` |
+| `--color-border` | `rgba(255,255,255,0.08)` | `rgba(8,11,18,0.10)` |
+| `--color-border-strong` | `rgba(255,255,255,0.14)` | `rgba(8,11,18,0.18)` |
+| `--color-text` | `#E6EDF5` | `#0B1220` |
+| `--color-text-secondary` | `#B4C0CE` | `#33415C` |
+| `--color-text-muted` | `#8B98A9` | `#5A6B85` |
+| `--color-accent` | `#5EEAD4` | `#0F766E` |
+| `--color-accent-strong` | `#2DD4BF` | `#115E59` |
+| `--color-accent-contrast` | `#04211D` | `#FFFFFF` |
+| `--color-accent-glow` | `rgba(94,234,212,0.35)` | `rgba(15,118,110,0.25)` |
+| `--color-accent-alt` | `#A78BFA` | `#7C3AED` |
+| `--color-danger` | `#FF6B6B` | `#B91C1C` |
+| `--color-danger-soft` | `rgba(255,107,107,0.12)` | `rgba(185,28,28,0.08)` |
+| `--color-success` | `#4ADE80` | `#15803D` |
+| `--color-warning` | `#FBBF24` | `#B45309` |
+| `--color-info` | `#60A5FA` | `#1D4ED8` |
+
+Light-theme rules: the accent is darker because `#5EEAD4` on white fails
+contrast; glow values drop in opacity because glow reads as dirt on a light
+background. Shadows in light theme use
+`0 12px 24px -16px rgba(8,11,18,0.18)` instead of the dark shadow.
 
 ### 2.2 Typography
 
@@ -180,6 +212,37 @@ See section 7 for what each duration is used for.
 ### Projects
 - Cards: title, one sentence, tech chips, GitHub link when a repo exists.
 - No repo link is rendered when there is none. No dead `#` links.
+
+### Project detail pages
+
+One static page per project: `/project/<slug>.html` (for example
+`/project/salzwrite.html`). No JS router, so the back button, deep links and
+SEO work for free. Vercel `cleanUrls` can drop the `.html` later without
+changing the files.
+
+Layout, top to bottom:
+
+1. **Top bar** (sticky, same height as the landing nav): back link
+   `← Semua project` to `/#project`, then the project name.
+2. **Breadcrumb** above the title: `Project / SalzWrite`,
+   `aria-label="Breadcrumb"`, last item `aria-current="page"` and not a link.
+3. **Header**: title (`h1`), the exact one-sentence summary used on the card,
+   stack chips, and a GitHub button when a repo exists.
+4. **Meta row**: role, year, status. Only fields Alfa actually provides.
+5. **Body sections**, each an `h2`, capped at `--container-narrow` (720px):
+   *Overview*, *Architecture*, *Technical highlights*, *Challenges and
+   decisions*, *What I would do next*.
+6. **Footer CTA**: `Ada pertanyaan tentang project ini?` plus a link to
+   `/#kontak`.
+
+Content rules:
+
+- The card summary and the detail subtitle are the same string, never two
+  variants.
+- A section with no honest content is omitted, not filled with placeholders.
+- Architecture is text first: components and their responsibilities, with a
+  diagram only when Alfa supplies one.
+- No invented metrics, users, or outcomes.
 
 ### Skills
 - Three groups: *Languages*, *AI & Agent Engineering*, *Backend & Infrastructure*.
@@ -299,6 +362,32 @@ would silently discard a real message. The client defends against it:
 The server behavior does not change: a filled honeypot is still treated as a
 bot. The whole mitigation lives in the client.
 
+### 4.7 Monogram
+
+- Inline SVG, a single `A`, 56px in the hero and 40px in the top bar and on
+  detail pages, inside a glass circle with a 1px accent border.
+- Drawn as geometry, not live text, so it stays sharp at any DPI and does not
+  depend on the display font loading.
+- Decorative: `aria-hidden="true"`, no `alt`. The `h1` already says "Alfa".
+- Clear space of 8px around it, never overlapping text.
+- The favicon is the same `A` on the canvas color.
+
+### 4.8 Theme toggle
+
+- Icon-only button, 44×44 hit area, in the top bar. Its `aria-label` states
+  the next action (`Ganti ke tema terang`, `Ganti ke tema gelap`,
+  `Ikuti tema sistem`).
+- Three states, cycling in that order: `system` → `light` → `dark` → `system`.
+  Default is `system`.
+- The preference is stored in `localStorage` under `portfolio-theme` with
+  values `system | light | dark`.
+- A small inline script in `<head>`, before first paint, reads the stored
+  value and sets `document.documentElement.dataset.theme` (`light` or `dark`,
+  resolving `system` through `prefers-color-scheme`) plus the matching
+  `color-scheme`. Without it the page flashes the wrong theme.
+- `prefers-color-scheme` changes only matter while the state is `system`.
+- The icon is not the only signal: the `aria-label` carries the meaning.
+
 ---
 
 ## 5. Copy
@@ -368,6 +457,9 @@ Rules:
 - Touch targets are at least 44×44px.
 - Never hide essential content on mobile; reorder it instead.
 - Text does not go below `--text-sm` for body content.
+- Project detail pages use the same breakpoints; their body column is capped
+  at `--container-narrow` from `md` up, and the breadcrumb collapses to
+  `SalzWrite` alone below `sm`.
 
 ---
 
@@ -450,16 +542,15 @@ Rules:
 
 ---
 
-## 10. Open decisions (placeholders until answered)
+## 10. Resolved decisions
 
-| Question | Placeholder in code | What changes when answered |
+| Question | Decision | Reference |
 |---|---|---|
-| Photo or logo/monogram | Monogram `A` in a glass circle, 56px, accent border | Hero and about layout; image needs `alt` and aspect ratio |
-| Single page or per-project pages | Single page with anchors (`#project`, `#keahlian`, `#tentang`, `#kontak`) | Routing, nav, and per-project detail layout |
-| Dark only or light mode too | Dark only, but every value is semantic | Only the token values change; components must not need edits |
+| Photo or logo/monogram | Monogram `A`, inline SVG, decorative | §4.7 |
+| Single page or per-project pages | Single page plus one static detail page per project | §3, §6 |
+| Dark only or light mode too | Both, with a three-state toggle persisted in `localStorage` | §2.1, §4.8 |
 
-The light theme, if approved, is a second token block on the same semantic
-names. No component rewrites.
+All three are now part of the spec; nothing in this document is pending.
 
 ---
 
@@ -473,5 +564,10 @@ names. No component rewrites.
 - `prefers-reduced-motion` and the glass fallback verified.
 - No console errors in any state.
 - All form states verified at 320px width, not only at desktop.
+- Both themes verified, and no flash of the wrong theme on first paint.
+- Theme preference survives a reload and follows the system when set to
+  `system`.
+- Detail pages reachable from every project card that has one, and the back
+  link returns to `#project`.
 - Lighthouse accessibility ≥ 95.
 - External links open safely and are labelled.
