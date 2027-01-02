@@ -176,7 +176,7 @@ portfolio feel like a dashboard. Nothing here adds a dependency.
 | Expandable cards | Yes | Project cards expand to show stack and links, `aria-expanded`, state kept in the URL hash |
 | Interactive tabs | Yes, detail pages only | Architecture / Challenges / Decisions. Never on the landing page, where it would hide content |
 | Infinite marquee | Yes | One row of stack names, paused on hover and focus, hidden under reduced motion |
-| Data visualization | Only with real data | No invented charts. One small language breakdown is allowed if it is generated from Alfa's public repos at build time |
+| Data visualization | No | One small chart is not worth a network dependency in the build. Revisit only if the site ever shows real, changing data |
 | Modal dialog | Yes | Used by the command palette and image zoom, `<dialog>` with focus return |
 | Toast notifications | Yes, sparingly | Only for "email disalin" and theme change. Form results stay inline |
 | Timeline UI | Yes | About section, chronological |
@@ -190,4 +190,36 @@ portfolio feel like a dashboard. Nothing here adds a dependency.
 - No effect touches form controls or their focus.
 - All of §8.1 degrades to a static, fully readable page with JavaScript off,
   reduced motion on, or touch input.
+
+## 9. Progressive enhancement and phased release
+
+Two phases, each deployable and revertible on its own: **phase 1** is the
+visual structure (§2–3, PR 1–4), **phase 2** is the interaction layer (§5,
+§8, PR 5–7). The rule that follows from that:
+
+- Phase 1 must be a finished design without any motion. Composition, type and
+  spacing carry it; animation is garnish, never the thing that makes a layout
+  legible.
+- No layout may depend on an animation having run. If a section only looks
+  right after a reveal, the reveal is hiding a layout bug.
+
+### 9.1 Detail page tabs
+
+Tabs exist only to shorten a long page, and they are an upgrade, never a
+requirement:
+
+- Without JavaScript, the page is a normal stack of `h2` sections in order:
+  Architecture, Challenges, Decisions.
+- With JavaScript, a sticky tab bar appears, using real `role="tablist"`
+  semantics, arrow-key navigation, and `aria-controls`. The sections become
+  panels, and the selected tab is stored in the URL hash so a link opens the
+  right one.
+- If the hash points at a panel, that panel is open on load. No hidden content
+  is unreachable.
+
+### 9.2 Toast and form status
+
+The contact form keeps its inline `aria-live` region. Toasts are for actions
+outside the form only (a copied link, a theme change), so the same event is
+never announced twice.
 
