@@ -88,7 +88,8 @@ Production is done only when all four hold:
 - `GET /api/health` → `200`
 - `OPTIONS /api/contact` from the web origin → `204`, `ACAO` = that origin
 - a real `POST` submitted from the deployed page in a browser (curl skips CORS)
-- one row actually present in `contact_messages` on Supabase
+- one row actually present in `contact_messages` on Supabase, with `ip_hash` a
+  64-char hex digest (never a raw IP), and `email_key` / `msg_hash` filled
 
 ```sh
 curl -i https://<api-project>.vercel.app/api/health
