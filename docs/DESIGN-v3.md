@@ -47,10 +47,11 @@ Type scale for v3 display use, ratio 1.333 above `--text-lg`:
 
 - `lg` and up: two columns, `7fr / 5fr`, gap 48. Left: eyebrow, name, lead,
   CTAs. Right: one glass artifact panel, sticky within the hero.
-- Artifact (no fake screenshot): a terminal-style card, 16px mono, showing a
-  short typed sequence (`$ salz run --agent reviewer`, a fake-but-labelled
-  progress line, `✓ 3 files reviewed`). It types once on load, 40ms per
-  character, and stops. `prefers-reduced-motion`: renders fully typed.
+- Artifact: no fake screenshot and no invented CLI. It is a stack card with
+  three rows, each a real capability from Alfa's own description plus a
+  one-line responsibility: `provider abstraction`, `MCP integration`,
+  `sandboxed file operations`. Rows reveal once with an 80ms stagger.
+  `prefers-reduced-motion`: all rows visible immediately.
 - Below `lg`: single column, artifact hidden (not shrunk).
 - Hero background: one radial glow at 10% plus a 64px grid at 3%, and a
   hairline at the bottom.
@@ -68,8 +69,9 @@ Type scale for v3 display use, ratio 1.333 above `--text-lg`:
 
 ### 3.3 Projects
 
-- Bento grid at `lg`: `grid-template-columns: repeat(3, 1fr)`, rows `auto`.
-  First card spans 2 columns, second spans 1, remaining are 1 each.
+- Bento grid at `lg`: `grid-template-columns: repeat(2, 1fr)`. The first
+  project card spans both columns, the other two take one each, so no cell is
+  left empty and no filler CTA is needed.
 - Every card has a generated cover band at the top (height 120px): the project
   initials at `--text-4xl`, a stack label, and one accent detail.
 - Card content: title, one sentence, 3 chips max, link row.
@@ -95,8 +97,9 @@ Type scale for v3 display use, ratio 1.333 above `--text-lg`:
   `--color-accent` text, 12px.
 - **Cover**: generated block, `aria-hidden`, always accompanied by the real
   title as text. Never the only carrier of a name.
-- **Terminal artifact**: `aria-hidden` decorative, no readable content that is
-  not also in the page text.
+- **Stack artifact**: `aria-hidden` decorative, no readable content that is
+  not also in the page text. It never shows a command, output, or metric that
+  Alfa did not confirm.
 - **Card link**: whole card clickable only when it has exactly one link;
   otherwise the link row stays explicit. Focus ring on the link, not the card.
 - **Marquee** (optional): one row of stack names, 60s linear loop, paused on
@@ -109,7 +112,7 @@ Type scale for v3 display use, ratio 1.333 above `--text-lg`:
 | Section reveal | opacity 0→1, translateY 24→0, 600ms, `--ease-reveal`, once |
 | Stagger | 80ms per child, max 4 |
 | Card hover | transform, border, shadow, 200ms |
-| Terminal typing | 40ms per character, once |
+| Artifact rows | 80ms stagger, once |
 | Marquee | 60s linear, infinite |
 
 `prefers-reduced-motion`: no transforms, no marquee, no typing; all content
