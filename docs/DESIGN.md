@@ -454,6 +454,18 @@ bot. The whole mitigation lives in the client.
 
 Tone: first person, calm, no exclamation marks, no blame, no emoji.
 
+### 5.4 Where copy lives
+
+- **Static content stays in the markup.** Section titles, project text, footer.
+  It must be readable and indexable without JavaScript.
+- **Dynamic copy lives in one table with stable keys** (`contact.js`), because
+  the server sends codes, never sentences.
+- **A second language, if it ever happens, is a second set of static pages**
+  (`/en/...`) with `hreflang`, not a JS render of the same page. The dynamic
+  table gets a second column at that point.
+- No translation work is done until a language is explicitly chosen. Copy is
+  not moved out of markup "just in case".
+
 ---
 
 ## 6. Responsive behavior
