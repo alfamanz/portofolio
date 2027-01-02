@@ -10,14 +10,16 @@ composition, not the underlying system.
 
 ## 1. Direction
 
-Two directions, same structure. Only the token block changes.
+**Direction A, dark cinematic, is chosen.** It keeps the identity already in
+production (dark canvas, mint accent) and pushes it: deeper canvas, stronger
+glow, larger type, real motion. The light theme stays as it is in
+`DESIGN.md`, so the site keeps both.
 
-- **A. Dark cinematic (default).** Current palette, pushed harder: deeper
-  canvas, stronger glow, larger type, real motion.
-- **B. Light editorial.** Paper-like canvas, serif display, thin rules,
-  magazine columns. Same components.
+Direction B (light editorial) is out of scope for this release. If it is ever
+pursued, it only swaps the §2 token block, and its token values must be
+written and reviewed first.
 
-Everything below is written for A; B swaps `§2` tokens only.
+Everything below is written for A.
 
 ## 2. Tokens (direction A)
 
