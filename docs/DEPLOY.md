@@ -49,6 +49,24 @@ Point the form at the API origin, in `frontend/index.html`:
 <meta name="api-base" content="https://<api-project>.vercel.app">
 ```
 
+Origin only, no path: `endpoint()` appends `/api/contact` itself, so a value
+ending in `/api` makes the request go to `/api/api/contact` and the form fails
+with a client-bug message that hides the real cause.
+
+Order matters. Doing `api-base` last avoids committing a URL that does not
+answer yet:
+
+1. create the Supabase project
+2. run `backend/schema.sql` on it (table, unique index, RLS). Without it every
+   `POST /api/contact` is a `500`, not a `201`
+3. set the API env vars on Vercel
+4. deploy the API
+5. verify it (see below)
+6. commit `api-base`, get that commit reviewed, deploy the web project
+
+The web production origin must be in `CORS_ORIGINS`, otherwise the preflight is
+`403` and the browser reports it as a network error.
+
 Alternative: a rewrite in the web project's `vercel.json`:
 
 ```json
@@ -64,6 +82,13 @@ the form, add its origin to `CORS_ORIGINS` on the API project (or a glob such as
 browser reports a network error.
 
 ## 3. Verify
+
+Production is done only when all four hold:
+
+- `GET /api/health` → `200`
+- `OPTIONS /api/contact` from the web origin → `204`, `ACAO` = that origin
+- a real `POST` submitted from the deployed page in a browser (curl skips CORS)
+- one row actually present in `contact_messages` on Supabase
 
 ```sh
 curl -i https://<api-project>.vercel.app/api/health
