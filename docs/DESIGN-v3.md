@@ -135,3 +135,59 @@ visible immediately. Only color transitions of 120ms remain.
 - The 404 / api-base rules.
 - No new dependency is implied by this document. It is achievable in the
   current static stack; a framework migration is a separate decision.
+
+## 8. Interaction inventory
+
+Every effect Alfa asked for, with a decision. "Yes" means it is in v3, "Later"
+means it needs content or a second page first, "No" means it would make a
+portfolio feel like a dashboard. Nothing here adds a dependency.
+
+### 8.1 Effects
+
+| Effect | Decision | Where and how |
+|---|---|---|
+| Bento grid | Yes | Projects, §3.3 |
+| Immersive layout | Yes | Full-bleed flagship plus alternating section backgrounds |
+| Glassmorphism | Yes | Cards, nav, artifact. Max two layers, solid fallback |
+| Micro-interactions | Yes | Buttons and inputs only, 120ms |
+| Hover effects | Yes | Cards, links, chips. Color and 2px lift, no tilt on every card |
+| Magnetic buttons | Yes, restrained | Primary CTAs only, max 6px displacement, off on touch and reduced motion |
+| Parallax scrolling | Yes, minimal | Hero glow only, ratio 0.2 |
+| Scroll reveal | Yes | Sections, 600ms, once |
+| Smooth scrolling | Yes | `scroll-behavior: smooth`, off under reduced motion |
+| Page transitions | Yes | Cross-document View Transitions, 250ms fade. No animation where unsupported |
+| Cursor following | Limited | No custom cursor. One accent glow trails the pointer in the hero only, 200ms lag, hidden on touch and reduced motion |
+| Staggered animation | Yes | Lists and bento tiles, 80ms, max 4 |
+| Skeleton loading | No | There is no data to load. The only pending state is the submit button |
+| Morphing animation | Yes, small | Theme toggle icon and expandable card open/close |
+| 3D tilt | Yes, one place | Flagship card only, max 4deg, off on touch and reduced motion |
+| Monospace typography | Yes | Meta labels, chips, numbers, artifact. Display stays grotesk, body stays sans |
+
+### 8.2 Components
+
+| Component | Decision | Where and how |
+|---|---|---|
+| Floating navbar | Yes | Becomes a floating blurred pill after 80px of scroll |
+| Command palette | Yes | `Ctrl/Cmd + K`, navigates sections and projects, focus trap, closes on Esc |
+| Glass cards | Yes | Project and skills surfaces |
+| Dock navigation | No | Redundant with the navbar and the palette, and it eats mobile thumb space |
+| Mega menu | No | Four links do not need a panel |
+| Floating action button | No | Nothing global to act on |
+| Expandable cards | Yes | Project cards expand to show stack and links, `aria-expanded`, state kept in the URL hash |
+| Interactive tabs | Yes, detail pages only | Architecture / Challenges / Decisions. Never on the landing page, where it would hide content |
+| Infinite marquee | Yes | One row of stack names, paused on hover and focus, hidden under reduced motion |
+| Data visualization | Only with real data | No invented charts. One small language breakdown is allowed if it is generated from Alfa's public repos at build time |
+| Modal dialog | Yes | Used by the command palette and image zoom, `<dialog>` with focus return |
+| Toast notifications | Yes, sparingly | Only for "email disalin" and theme change. Form results stay inline |
+| Timeline UI | Yes | About section, chronological |
+| Activity feed | No | A portfolio is not an app. GitHub activity would need a live fetch and adds nothing that the timeline does not |
+
+### 8.3 Performance and accessibility budget
+
+- At most one `requestAnimationFrame` loop on the page, and it stops when the
+  page is hidden.
+- Every effect observes visibility and pauses off-screen.
+- No effect touches form controls or their focus.
+- All of §8.1 degrades to a static, fully readable page with JavaScript off,
+  reduced motion on, or touch input.
+
