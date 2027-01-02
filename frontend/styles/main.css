@@ -435,7 +435,10 @@ body.nav-open {
   align-items: center;
   min-height: max(640px, calc(100svh - var(--nav-height)));
   padding-block: var(--space-16);
+  /* hidden is the fallback; clip does not create a scroll container, so the
+     sticky stack card still sticks while the glow stays clipped. */
   overflow: hidden;
+  overflow: clip;
   border-bottom: var(--border-width) solid var(--color-line);
 }
 
@@ -1243,6 +1246,7 @@ textarea.field__control {
     display: grid;
     grid-template-columns: 7fr 5fr;
     align-items: center;
+    align-self: stretch;
     gap: var(--space-12);
   }
 
