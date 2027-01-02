@@ -466,8 +466,14 @@ body.nav-open {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
+  gap: 0;
   text-align: center;
+}
+
+.hero__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 .hero__name {
@@ -475,9 +481,12 @@ body.nav-open {
   line-height: var(--leading-tight);
 }
 
+/* Spacing lives in padding-top, not margins or gap: padding is inside each
+   wrapper's box, so the centered column stays symmetric around the ink
+   (12 / 24 / 32 from eyebrow to name to lead to actions). */
 .hero__lead {
   max-width: 56ch;
-  margin-top: var(--space-3);
+  padding-top: var(--space-6);
   color: var(--color-text-secondary);
   font-size: var(--text-lg);
 }
@@ -487,7 +496,7 @@ body.nav-open {
   flex-direction: column;
   gap: var(--space-3);
   width: 100%;
-  margin-top: var(--space-5);
+  padding-top: var(--space-8);
 }
 
 .hero__actions .button {
