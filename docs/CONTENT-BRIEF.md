@@ -21,6 +21,8 @@ Short, raw answers are enough; @hshin turns them into copy.
   schematic inpatient-flow diagram replaces the screenshot.
 - Any project that touches real people or clients: anonymize by default and
   say so here.
+- Blurring is not anonymization. A blurred screenshot is not enough, and the
+  original image file must be inspected before anything is published.
 
 ## Per project
 
