@@ -49,7 +49,7 @@ Unknown fields are ignored, not rejected.
 ```json
 201 { "ok": true, "id": "c_01hxyz..." }
 400 { "ok": false, "error": "malformed_body" }
-404 { "ok": false, "error": "not_found" }
+404 { "ok": false, "error": "not_found" }   (unknown path: served by Vercel as plain text, see note)
 405 { "ok": false, "error": "method_not_allowed" }
 409 { "ok": false, "error": "duplicate_message" }
 413 { "ok": false, "error": "payload_too_large" }
@@ -58,6 +58,11 @@ Unknown fields are ignored, not rejected.
 500 { "ok": false, "error": "server_error" }
 403 { "ok": false, "error": "origin_not_allowed" }   (preflight only, no CORS headers)
 ```
+
+Note on 404: on Vercel, unknown `/api/*` paths are answered by the platform's
+plain-text 404, because routing maps paths to function files. The JSON
+`not_found` body applies locally and to known paths. Clients must parse the body
+defensively and map a 404 by status code, not by body shape.
 
 | Code | When                                                                  |
 |------|-----------------------------------------------------------------------|
